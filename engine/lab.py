@@ -22,6 +22,7 @@ PIN = "https://guest.api.arcadia.pinnacle.com/0.1"
 UA = {"User-Agent": "Mozilla/5.0 (PreBetPro lab)", "Accept": "application/json"}
 TZ = ZoneInfo("Europe/Rome"); NOW = dt.datetime.now(dt.timezone.utc)
 COLS = [0, 1, 2, 4]                       # Elo, Elo superficie, classifica, scontri diretti (scelti col backtest 2025-26)
+TQ_MIN, TQ_MAX, TQ_MARGIN = 0.68, 0.82, 0.06   # esperimento Q: stessa regola dei Top Picks tennis del sito
 PICK_MIN_P, PICK_MIN_EDGE, PICK_MAX_EDGE, PICK_MIN_ODDS, PICK_MIN_N = 0.60, 0.03, 0.15, 1.50, 20   # scarto oltre 15 punti dal mercato = probabile errore del modello (dati vecchi)
 LAB_START = dt.date(2026, 11, 20)
 NULL_ES = {"retired": "ret", "cancelled": "canc", "walk over": "wo", "interrupted": "susp", "suspended": "susp", "postponed": "post", "abandoned": "susp"}   # partite nulle: escluse dalle metriche          # primi risultati raccolti dal Worker
@@ -169,6 +170,18 @@ def resolve(name, known):
     return None
 
 
+def tq_stats(L):
+    """Esperimento Q: pick sul favorito del mercato nelle qualificazioni (esiti 0/1 gia esclusi i nulli)."""
+    if not L:
+        return {"n": 0}
+    H = [1 if (x["res"] == 1) == (x["side"] == "a") else 0 for x in L]
+    P = [x["q"] for x in L]; O = [x["odds"] for x in L]
+    out = {"n": len(L), "hit": round(sum(H) / len(L), 4), "avg_p": round(sum(P) / len(L), 4), "avg_odds": round(sum(O) / len(L), 3),
+           "roi": round(sum((o - 1) if h else -1 for h, o in zip(H, O)) / len(L), 4)}
+    out["bands"] = bands([dict(p=p, hit=bool(h), mkt=None) for p, h in zip(P, H)])
+    return out
+
+
 def grade(pr, idx):
     """Esito per coppia di giocatori + data (±3 giorni) + città del torneo. Più candidati = ambiguo: resta in sospeso.
     Restituisce 1/0 (vince il giocatore A/B), ("null", motivo) oppure None."""
@@ -309,6 +322,22 @@ def main():
         if ps >= PICK_MIN_P and PICK_MIN_EDGE <= ps - qs <= PICK_MAX_EDGE and odds >= PICK_MIN_ODDS and min(st.n[a], st.n[b]) >= PICK_MIN_N and mg <= 0.08 and pr["tour"] != "itf":
             pr["pick"] = {"side": side, "p": round(ps, 4), "q": round(qs, 4), "odds": odds, "at": NOW.isoformat()}
         doc["preds"][key] = pr
+    # esperimento Q (qualificazioni): regola dei Top Picks del sito (mercato 68-82%, margine <= 6%) applicata solo alle qualificazioni
+    for m in mk:
+        L = m["lg"]
+        if "qualif" not in L.lower() or tour_of(L) in ("itf", "other"):
+            continue
+        ia, ib = 1 / m["oa"], 1 / m["ob"]; mg = ia + ib - 1; qa = ia / (ia + ib)
+        side = "a" if qa >= .5 else "b"; qs = qa if side == "a" else 1 - qa
+        if not (TQ_MIN <= qs <= TQ_MAX and mg <= TQ_MARGIN):
+            continue
+        d = m["st"].astimezone(TZ).date().isoformat(); doc = docs.setdefault(d, {"date": d, "preds": {}})
+        tq = doc.setdefault("tq", {}); key = str(m["id"])
+        if key in tq:
+            continue                                   # congelato al primo inserimento
+        tq[key] = {"st": m["st"].isoformat(), "lg": L, "tour": tour_of(L), "a": m["a"], "b": m["b"],
+                   "na": resolve(m["a"], known) or norm(m["a"]), "nb": resolve(m["b"], known) or norm(m["b"]),
+                   "side": side, "q": round(qs, 4), "odds": m["oa"] if side == "a" else m["ob"], "mg": round(mg, 3), "at": NOW.isoformat()}
     try:
         fdp = make_predictor(NOW.astimezone(TZ).date(), os.path.join(DATA, "fd"))   # prove B e C: dati football-data.co.uk
     except Exception as e:
@@ -330,12 +359,27 @@ def main():
                 pr["res"] = g
             elif (NOW - dt.datetime.fromisoformat(pr["st"])).total_seconds() > 72 * 3600:
                 pr["res"] = "nv"   # esito non verificabile con fonti gratuite
+    for d, doc in docs.items():   # esiti esperimento Q
+        for key, pr in (doc.get("tq") or {}).items():
+            if dt.datetime.fromisoformat(pr["st"]) > NOW:
+                continue
+            g = grade(pr, idx)
+            if isinstance(g, tuple):
+                if pr.get("res") != "null":
+                    pr["res"] = "null"; pr["null"] = g[1]
+                continue
+            if pr.get("res") is not None:
+                continue
+            if g is not None:
+                pr["res"] = g
+            elif (NOW - dt.datetime.fromisoformat(pr["st"])).total_seconds() > 72 * 3600:
+                pr["res"] = "nv"
     # report (ultimi 60 giorni)
-    allp = []; fbrecs = []
+    allp = []; fbrecs = []; tqrecs = []
     for i in range(60):
         d = (today - dt.timedelta(days=i)).isoformat()
         doc = docs.get(d) or (worker_get(f"/lab?date={d}") if (today - dt.timedelta(days=i)) >= LAB_START else None) or {}
-        fbrecs.extend((doc.get("fb") or {}).values())
+        fbrecs.extend((doc.get("fb") or {}).values()); tqrecs.extend(x for x in (doc.get("tq") or {}).values() if x.get("res") in (0, 1))
         for pr in (doc.get("preds") or {}).values():
             if pr.get("res") in (0, 1):
                 allp.append(pr)
@@ -352,10 +396,10 @@ def main():
         return out
     report = {"upd": NOW.isoformat(), "since": LAB_START.isoformat(), "all": stats(allp), "picks": stats([x for x in allp if x.get("pick")], True),
               "params": {"weights": [round(float(v), 4) for v in w], "cols": ["elo", "elo_surface", "rank", "h2h"], "min_p": PICK_MIN_P, "min_edge": PICK_MIN_EDGE, "max_edge": PICK_MAX_EDGE, "min_odds": PICK_MIN_ODDS, "min_matches": PICK_MIN_N},
-              "fb": fb_stats(fbrecs), "fbx": {k: exp_stats(fbrecs, k) for k in ("A", "B", "C", "D", "E", "F")}, "tn_bands": bands([dict(p=max(x["p"], 1 - x["p"]), hit=((x["p"] >= .5) == (x["res"] == 1)), mkt=((x["q"] >= .5) == (x["res"] == 1))) for x in allp]), "archive_until": rows[-1]["d"].isoformat() if rows else None, "results_collected": len(rec)}
+              "fb": fb_stats(fbrecs), "fbx": {k: exp_stats(fbrecs, k) for k in ("A", "B", "C", "D", "E", "F")}, "tq": tq_stats(tqrecs), "tn_bands": bands([dict(p=max(x["p"], 1 - x["p"]), hit=((x["p"] >= .5) == (x["res"] == 1)), mkt=((x["q"] >= .5) == (x["res"] == 1))) for x in allp]), "archive_until": rows[-1]["d"].isoformat() if rows else None, "results_collected": len(rec)}
     failed = []
     for d, doc in sorted(docs.items()):
-        if doc["preds"] or doc.get("fb"):
+        if doc["preds"] or doc.get("fb") or doc.get("tq"):
             doc["upd"] = NOW.isoformat()
             if not worker_post("/admin/lab", {"key": f"lab:{d}", "doc": doc}):
                 failed.append(d)

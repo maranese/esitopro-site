@@ -540,6 +540,19 @@
           return { has: !!(a.n || p.n), kpis: [[p.n || 0, T("lab_k_n")], [labPct(p.hit), T("lab_k_hit"), "win"], [labPct(p.avg_p), T("lab_k_avgp")], [labSigned(p.roi), T("lab_k_roi")]],
             bands: labBandTable(r.tn_bands, true), mk: [[a.n || 0, T("lab_k_all")], [labPct(a.hit), T("lab_k_model")], [labPct(a.market_hit), T("lab_k_mkt")], [a.brier == null ? "—" : a.brier.toFixed(3), T("lab_k_brier")]], mkTitle: T("lab_rep_all"),
             note: T("lab_rep_note", { d: fmtDay(r.since || "") }) };
+        } },
+      { id: "tq", sp: "tn", tab: "lab_tq_tab", title: "lab_tq_t", method: "lab_tq_m", rule: "lab_tq_r", status: "lab_status3",
+        picks: function (doc) {
+          return Object.keys(doc.tq || {}).map(function (k) { return doc.tq[k]; }).sort(function (a, b) { return String(a.st).localeCompare(String(b.st)); }).map(function (x) {
+            var won = x.res === 0 || x.res === 1 ? ((x.side === "a") === (x.res === 1)) : null;
+            return { st: x.st, lg: x.lg, tag: (x.tour || "").toUpperCase(), who: x.side === "a" ? x.a : x.b, opp: x.side === "a" ? x.b : x.a, badge: labBadge(x.res, won, x.null),
+              nums: [[T("lab_market"), Math.round(x.q * 100) + "%"], [T("lab_odds"), Number(x.odds).toFixed(2)]] };
+          });
+        },
+        report: function (r) {
+          var f = r.tq || {};
+          return { has: !!f.n, kpis: [[f.n || 0, T("lab_k_n")], [labPct(f.hit), T("lab_k_hit"), "win"], [labPct(f.avg_p), T("lab_k_avgq")], [labSigned(f.roi), T("lab_k_roi")]],
+            bands: labBandTable(f.bands, false), note: T("lab_tq_note") };
         } }
     ]
   };
