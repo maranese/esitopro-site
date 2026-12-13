@@ -1,4 +1,4 @@
-name: PreBetPro Engine
+name: EsitoPro Engine
 
 # Calcola pronostici calcio e tennis ogni 30 minuti e li invia al Worker Cloudflare.
 on:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: prebetpro-engine
+  group: esitopro-engine
   cancel-in-progress: false
 
 jobs:
@@ -27,21 +27,21 @@ jobs:
       - name: Run engine
         env:
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
-          WORKER_URL: https://prebetpro.com/api
+          WORKER_URL: https://esitopro.com/api
         run: python engine/engine.py
       - name: Formazioni calcio da ESPN (facoltativo)
         if: always()
         continue-on-error: true
         env:
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
-          WORKER_URL: https://prebetpro.com/api
+          WORKER_URL: https://esitopro.com/api
         run: python engine/lineups_espn.py
       - name: Registro calcio del Lab (leggero, facoltativo)
         if: always()
         continue-on-error: true
         env:
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
-          WORKER_URL: https://prebetpro.com/api
+          WORKER_URL: https://esitopro.com/api
           LAB_FB_ONLY: "1"
           LAB_DATA: lab_data
         run: python engine/lab.py
@@ -54,8 +54,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          git config user.name "prebetpro-bot"
-          git config user.email "bot@prebetpro.com"
+          git config user.name "esitopro-bot"
+          git config user.email "bot@esitopro.com"
           date -u > engine/.keepalive
           git add engine/.keepalive
           git commit -m "keepalive engine schedule" && git push
