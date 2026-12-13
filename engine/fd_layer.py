@@ -1,5 +1,5 @@
 """
-PreBetPro – strato aggiuntivo football-data.co.uk (come ESPN: facoltativo, disattivabile, mai necessario al modello base).
+EsitoPro – strato aggiuntivo football-data.co.uk (come ESPN: facoltativo, disattivabile, mai necessario al modello base).
 
 Produce due documenti per il Worker:
  - fd:teams  statistiche delle ultime partite di ogni squadra abbinata (gol, tiri, tiri in porta, corner, cartellini, xG),
@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lab_fd import FD_LEAGUES, FD_URL, AF2FD, seasons
 from lab_fb import _toks
 
-WORKER = os.environ.get("WORKER_URL", "https://prebetpro.com/api")
+WORKER = os.environ.get("WORKER_URL", "https://esitopro.com/api")
 TOKEN = os.environ.get("ADMIN_TOKEN", "")
 DATA = os.environ.get("LAB_DATA", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lab_data"))
 DRY = os.environ.get("FD_DRY") == "1"

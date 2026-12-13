@@ -1,5 +1,5 @@
 """
-PreBetPro Engine — eseguito da GitHub Actions ogni 30 minuti: solo tennis (il calcio lo calcola il Worker).
+EsitoPro Engine — eseguito da GitHub Actions ogni 30 minuti: solo tennis (il calcio lo calcola il Worker).
 
 Tennis:  probabilità dalla moneyline Pinnacle senza margine; Top Picks 68-82%, margine <= 6%,
          solo tabelloni principali ATP / WTA / Challenger (no ITF, qualificazioni, doppio).
@@ -14,11 +14,11 @@ from zoneinfo import ZoneInfo
 import requests
 
 PIN = "https://guest.api.arcadia.pinnacle.com/0.1"
-WORKER = os.environ.get("WORKER_URL", "https://prebetpro.com/api").rstrip("/")
+WORKER = os.environ.get("WORKER_URL", "https://esitopro.com/api").rstrip("/")
 TOKEN = os.environ.get("ADMIN_TOKEN", "")
 TZ = ZoneInfo("Europe/Rome")
 NOW = dt.datetime.now(dt.timezone.utc)
-UA = {"User-Agent": "Mozilla/5.0 (PreBetPro engine)", "Accept": "application/json"}
+UA = {"User-Agent": "Mozilla/5.0 (EsitoPro engine)", "Accept": "application/json"}
 
 MAX_MARGIN = 0.06   # margine massimo del bookmaker per i Top Picks tennis
 
