@@ -20,4 +20,4 @@ Allow: /
 User-agent: Claude-User
 Allow: /
 
-Sitemap: https://prebetpro.com/sitemap.xml
+Sitemap: https://esitopro.com/sitemap.xml
