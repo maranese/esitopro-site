@@ -1,4 +1,4 @@
-/* PreBetPro – traduzioni (it, en, es, pt-BR). Nessuna dipendenza esterna. */
+/* EsitoPro – traduzioni (it, en, es, pt-BR). Nessuna dipendenza esterna. */
 window.PBP_I18N = {
   it: {
     _locale: "it-IT", _name: "Italiano",
