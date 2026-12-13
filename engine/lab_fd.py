@@ -1,5 +1,5 @@
 """
-PreBetPro Lab – modelli calcio sperimentali su dati football-data.co.uk (gratuito, nessuna chiamata API a pagamento).
+EsitoPro Lab – modelli calcio sperimentali su dati football-data.co.uk (gratuito, nessuna chiamata API a pagamento).
  - Prova B: pi-rating (Constantinou & Fenton, 2013) -> probabilità 1X2 con regressione logistica ordinata.
  - Prova C: rating di attacco/difesa su tiri, corner e xG (sul modello dei GAP rating di Wheatcroft, 2020)
             -> probabilità Over 2,5 con regressione logistica.

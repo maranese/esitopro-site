@@ -1,5 +1,5 @@
 """
-PreBetPro Lab – motore tennis SPERIMENTALE (studio, non consiglio).
+EsitoPro Lab – motore tennis SPERIMENTALE (studio, non consiglio).
 Gira 3 volte al giorno su GitHub Actions. Nessuna chiamata API a pagamento:
  - storico: archivio pubblico Sackmann (mirror HuggingFace, CC BY-NC-SA 4.0, uso non commerciale);
  - risultati recenti: quelli già raccolti dal Worker (/tennis/matches);
@@ -14,12 +14,12 @@ from lab_model import load_archive, build, fit_lr, sigmoid, norm, surf_code, Sta
 from lab_fb import fb_update, fb_stats, bands, exp_stats, fb_best
 from lab_fd import make_predictor
 
-WORKER = os.environ.get("WORKER_URL", "https://prebetpro.com/api").rstrip("/")
+WORKER = os.environ.get("WORKER_URL", "https://esitopro.com/api").rstrip("/")
 TOKEN = os.environ.get("ADMIN_TOKEN", "")
 DATA = os.environ.get("LAB_DATA", "lab_data")
 HF = "https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive/resolve/main/"
 PIN = "https://guest.api.arcadia.pinnacle.com/0.1"
-UA = {"User-Agent": "Mozilla/5.0 (PreBetPro lab)", "Accept": "application/json"}
+UA = {"User-Agent": "Mozilla/5.0 (EsitoPro lab)", "Accept": "application/json"}
 TZ = ZoneInfo("Europe/Rome"); NOW = dt.datetime.now(dt.timezone.utc)
 COLS = [0, 1, 2, 4]                       # Elo, Elo superficie, classifica, scontri diretti (scelti col backtest 2025-26)
 TQ_MIN, TQ_MAX, TQ_MARGIN = 0.68, 0.82, 0.06   # esperimento Q: stessa regola dei Top Picks tennis del sito

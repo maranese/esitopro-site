@@ -1,4 +1,4 @@
-name: PreBetPro Lab (tennis sperimentale)
+name: EsitoPro Lab (tennis sperimentale)
 
 # Motore SPERIMENTALE: 3 giri al giorno (06:30, 14:30, 22:30 ora italiana), avviati dal Worker (il cron di GitHub era inaffidabile).
 # Dopo il Lab aggiorna lo strato football-data.co.uk (facoltativo: se fallisce, sito e Lab continuano come prima).
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: prebetpro-lab
+  group: esitopro-lab
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         working-directory: engine
         env:
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
-          WORKER_URL: https://prebetpro.com/api
+          WORKER_URL: https://esitopro.com/api
           LAB_DATA: lab_data
         run: python lab.py
       - name: Strato football-data (facoltativo)
@@ -41,6 +41,6 @@ jobs:
         working-directory: engine
         env:
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
-          WORKER_URL: https://prebetpro.com/api
+          WORKER_URL: https://esitopro.com/api
           LAB_DATA: lab_data
         run: python fd_layer.py

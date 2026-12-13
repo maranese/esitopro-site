@@ -1,8 +1,8 @@
-/* PreBetPro front-end v8 – pagine separate (home, pronostici, tennis, report, archivio, metodo), 4 lingue */
+/* EsitoPro front-end v8 – pagine separate (home, pronostici, tennis, report, archivio, metodo), 4 lingue */
 (function () {
   "use strict";
 
-  var API = "https://prebetpro.com/api";
+  var API = "/api";
   var TZ = "Europe/Rome";
   var FINAL = ["FT", "AET", "PEN"];
   var LIVE = ["1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT", "SUSP"];
@@ -52,7 +52,7 @@
     for (i = 0; i < els.length; i++) els[i].setAttribute("placeholder", T(els[i].getAttribute("data-i18n-ph")));
     $("method-body").innerHTML = T("method_html");
     if ($("tg-priv-l")) $("tg-priv-l").innerHTML = T("tg_priv", { l: '<a href="/privacy.html" target="_blank" rel="noopener">' + esc(T("tg_priv_l")) + "</a>" });
-    document.title = "PreBetPro – " + T("hero_claim");
+    document.title = "EsitoPro – " + T("hero_claim");
     if (rerender) { loaded = {}; route(true); }
   }
   function loc() { return D._locale || "en-GB"; }

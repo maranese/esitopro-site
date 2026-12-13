@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lab_fb import _toks, _same_team, _espn_index   # abbinamento squadre già collaudato nel Lab
 
-WORKER = os.environ.get("WORKER_URL", "https://prebetpro.com/api").rstrip("/")
+WORKER = os.environ.get("WORKER_URL", "https://esitopro.com/api").rstrip("/")
 TOKEN = os.environ.get("ADMIN_TOKEN", "")
 NOW = dt.datetime.now(dt.timezone.utc)
 TZ = ZoneInfo("Europe/Rome")

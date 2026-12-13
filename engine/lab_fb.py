@@ -1,5 +1,5 @@
 """
-PreBetPro Lab – pick sperimentali CALCIO (studio, non consiglio).
+EsitoPro Lab – pick sperimentali CALCIO (studio, non consiglio).
 
 Usa le stesse previsioni che il sito calcola già (campo `predictions` e `confidence` di /api/day):
 nessuna chiamata API-Football in più, quindi nessun costo sul budget giornaliero.

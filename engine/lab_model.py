@@ -1,5 +1,5 @@
 """
-PreBetPro Lab – modello tennis sperimentale (indipendente dalle quote).
+EsitoPro Lab – modello tennis sperimentale (indipendente dalle quote).
 Elo generale + Elo per superficie + classifica + forma + scontri diretti + riposo,
 combinati con una regressione logistica ricalibrata sui risultati.
 """
