@@ -188,6 +188,10 @@ def fb_experiments(fx, rec, mk, fd):
         if mx:
             b = [(v[k] + mx[k]) / 2 for k in range(3)]; j = max(range(3), key=lambda k: b[k])
             X["F"] = {"m": X_KEY[j][0], "p": round(b[j], 4), "q": mx[j], "o": od.get(X_KEY[j][1]), "pm": round(v[j], 4), "pick": b[j] >= EXP_MIN["F"]}
+    if pr and pr.get("v2"):   # prova G (silenziosa): nuovo Poisson attacco/difesa, nessun pick, solo registrazione
+        v = pr["v2"]; i = max(range(3), key=lambda k: v["x"][k])
+        X["G"] = {"m": X_KEY[i][0], "p": v["x"][i], "q": mx[i] if mx else None, "o": od.get(X_KEY[i][1]), "pick": False,
+                  "px": v["x"], "o25": v["o25"], "o15": v["o15"], "bt": v["bt"], "lam": v["lam"]}
     return X
 
 
