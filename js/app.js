@@ -482,6 +482,20 @@
     var body = B.bands.map(function (b) { return row(rng(b), b); }).join("") + row(T("lab_band_over"), B.over75 || { n: 0 }, "lab-over");
     return '<table class="ptable lab-band"><thead><tr><th>' + T("lab_band_h") + '</th><th class="num">' + T("lab_band_n") + '</th><th class="num">' + T("lab_band_m") + "</th>" + (withMkt ? '<th class="num">' + T("lab_band_k") + "</th>" : "") + "</tr></thead><tbody>" + body + "</tbody></table>";
   }
+  function labVerdict(id, r) {
+    var L = [], pc = labPct;
+    function size(n) { if (n == null) return; if (n < 30) L.push(["warn", T("lab_vd_few", { n: n })]); else if (n < 100) L.push(["info", T("lab_vd_some", { n: n })]); }
+    function cmp(n, m, k) { if (m == null || k == null) return; var d = m - k; L.push([d > 0.02 ? "good" : d < -0.02 ? "bad" : "info", T("lab_vd_cmp", { n: n, m: pc(m), k: pc(k) }) + " " + T(d > 0.02 ? "lab_vd_better" : d < -0.02 ? "lab_vd_worse" : "lab_vd_same")]); }
+    function cal(h, p) { if (h == null || p == null) return; var g = h - p; L.push([g < -0.05 ? "bad" : g > 0.05 ? "good" : "info", T("lab_vd_cal", { p: pc(p), h: pc(h) }) + " " + T(g < -0.05 ? "lab_vd_opt" : g > 0.05 ? "lab_vd_cau" : "lab_vd_ok")]); }
+    function roi(v) { if (v == null) return; L.push([v < 0 ? "bad" : "good", T(v < 0 ? "lab_vd_roi_neg" : "lab_vd_roi_pos", { v: Math.abs(Math.round(v * 100)) })]); }
+    var a, p, f;
+    if (id === "tn") { a = r.all || {}; p = r.picks || {}; size(p.n); cal(p.hit, p.avg_p); roi(p.roi); cmp(a.n, a.hit, a.market_hit); }
+    else if (id === "tq") { f = r.tq || {}; size(f.n); cal(f.hit, f.avg_p); roi(f.roi); }
+    else if (id === "base") { f = r.fb || {}; size(f.n); cal(f.hit, f.avg_p); if (f.mkt) cmp(f.mkt.n, f.mkt.model_hit, f.mkt.market_hit); }
+    else { f = (r.fbx || {})[id] || {}; size(f.n); cal(f.hit, f.avg_p); if ((f.n_odds || 0) >= 10) roi(f.roi); }
+    if (!L.length) return "";
+    return '<div class="lab-verdict"><h3 class="sub-title">' + T("lab_vd_t") + "</h3><ul>" + L.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + "</li>"; }).join("") + "</ul></div>";
+  }
   function labBadge(res, won, nullCode) {
     return won === true ? '<span class="lab-res win">' + T("r_won") + "</span>" : won === false ? '<span class="lab-res loss">' + T("r_lost") + "</span>" : res === "null" ? '<span class="lab-res">' + T("lab_null_" + (nullCode || "canc")) + "</span>" : res === "nv" ? '<span class="lab-res">' + T("lab_nv") + "</span>" : '<span class="lab-res">' + T("k_pending") + "</span>";
   }
@@ -503,7 +517,7 @@
       },
       report: function (r) {
         var f = (r.fbx || {})[k] || {};
-        return { has: !!(f.n || f.n_obs), kpis: [[f.n || 0, T("lab_k_n")], [labPct(f.hit), T("lab_k_hit"), "win"], [labPct(f.avg_p), T("lab_k_avgp")], [labPct(f.avg_q), T("lab_k_avgq")], [labSigned(f.roi), T("lab_k_roi")]],
+        return { has: !!(f.n || f.n_obs), kpis: [[f.n || 0, T("lab_k_n")], [labPct(f.hit), T("lab_k_hit"), "win"], [labPct(f.avg_p), T("lab_k_avgp")], [labPct(f.avg_q), T("lab_k_avgq")], [labSigned((f.n_odds || 0) >= 10 ? f.roi : null), T("lab_k_roi")]],
           bands: labBandTable(f.all, false), note: T("lab_xnote", { n: f.n_obs || 0 }) };
       }
     };
@@ -569,7 +583,7 @@
     var ex = $("lab-exp"); ex.hidden = list.length < 2;
     ex.innerHTML = list.map(function (e) { return '<button type="button" class="' + (e.id === cur.id ? "on" : "") + '" data-exp="' + e.id + '">' + esc(labExpText(e).tab) + "</button>"; }).join("");
     daySeg($("lab-day"), [-1, 0, 1], LAB.day, function (d) { LAB.day = d; loadLab(); });
-    $("lab-head").innerHTML = "<h2>" + (cur.sp === "fb" ? "⚽ " : "🎾 ") + esc(tx.title) + ' <span class="lab-tag">' + esc(tx.status) + "</span></h2><p>" + esc(tx.method) + '</p><p class="small muted"><b>' + T("lab_rule") + "</b> " + esc(tx.rule) + "</p>";
+    $("lab-head").innerHTML = "<h2>" + (cur.sp === "fb" ? "⚽ " : "🎾 ") + esc(tx.title) + ' <span class="lab-tag">' + esc(tx.status) + "</span></h2><p>" + esc(tx.method) + '</p><p class="lab-why"><b>' + T("lab_why") + "</b> " + esc(T("lab_why_" + cur.id)) + '</p><p class="small muted"><b>' + T("lab_rule") + "</b> " + esc(tx.rule) + "</p>";
     var box = $("lab-picks"), rb = $("lab-report"), day = LAB.day, key = cur.id; loading(box); loading(rb);
     get("/lab?date=" + day, 60000).then(function (doc) {
       if (day !== LAB.day || key !== LAB.exp[LAB.sp]) return;
@@ -581,11 +595,13 @@
       var R = cur.report(r || {});
       if (!R.has) { rb.innerHTML = empty(T("lab_xwait")); return; }
       var kp = function (a) { return '<div class="kpis">' + a.map(function (x) { return kpi(x[0], x[1], x[2]); }).join("") + "</div>"; };
-      rb.innerHTML = kp(R.kpis) + '<h3 class="sub-title">' + T("lab_band_t") + "</h3>" + R.bands + (R.mk ? '<h3 class="sub-title">' + esc(R.mkTitle) + "</h3>" + kp(R.mk) : "") + '<p class="small muted">' + R.note + "</p>";
+      rb.innerHTML = labVerdict(key, r || {}) + kp(R.kpis) + '<p class="small muted lab-legend">' + T("lab_legend") + "</p>" + '<h3 class="sub-title">' + T("lab_band_t") + "</h3>" + R.bands + (R.mk ? '<h3 class="sub-title">' + esc(R.mkTitle) + "</h3>" + kp(R.mk) : "") + '<p class="small muted">' + R.note + "</p>";
     }).catch(function () { rb.innerHTML = empty(T("lab_xwait")); });
   }
   document.addEventListener("DOMContentLoaded", function () {
     var v = $("view-lab"); if (!v) return;
+    var g = $("lab-guide");
+    if (g) { try { if (localStorage.getItem("lab_guide") === "0") g.removeAttribute("open"); } catch (e) {} g.addEventListener("toggle", function () { try { localStorage.setItem("lab_guide", g.open ? "1" : "0"); } catch (e) {} }); }
     v.addEventListener("click", function (e) {
       var s = e.target.closest ? e.target.closest("[data-labsw]") : null;
       if (s) { e.stopPropagation(); LAB.sp = s.getAttribute("data-labsw"); loadLab(); return; }
