@@ -173,6 +173,61 @@ class AttDef:
         return [hw / t, dr / t, aw / t]
 
 
+class AttDef2:
+    """Prova G (17/12/2026): Poisson con forza di attacco e di difesa per squadra, rispetto alla media del campionato.
+    lambda casa = media gol casa del campionato x attacco casa x difesa ospite (e viceversa).
+    Forze stimate sulle ultime 40 partite con peso che si dimezza ogni 180 giorni, ridimensionate verso la media
+    con k partite "fittizie" (k=6 per 1X2, k=20 per gol totali). Backtest 26/27: favorito 52,7% contro 41,4% del modello attuale."""
+    HL, K_X, K_T, MIN_N = 180.0, 6.0, 20.0, 8
+
+    def __init__(self):
+        self.g = {}; self.lg = {}; self.last = None
+
+    def add(self, m):
+        L = self.lg.setdefault(m["lg"], []); L.append((m["hg"], m["ag"]))
+        if len(L) > 380:
+            del L[0]
+        for t, gf, ga, home in ((m["h"], m["hg"], m["ag"], True), (m["a"], m["ag"], m["hg"], False)):
+            G = self.g.setdefault((m["lg"], t), []); G.append((m["d"], gf, ga, home))
+            if len(G) > 40:
+                del G[0]
+        self.last = m["d"]
+
+    def _rate(self, key, day, mh, ma, k):
+        sa = sd = sw = 0.0
+        for d, gf, ga, home in self.g.get(key, []):
+            w = 0.5 ** (max(0, (day - d).days) / self.HL)
+            ef, ea = (mh, ma) if home else (ma, mh)
+            sa += w * gf / ef; sd += w * ga / ea; sw += w
+        return (sa + k) / (sw + k), (sd + k) / (sw + k)
+
+    @staticmethod
+    def _grid(lh, la):
+        ph = [math.exp(-lh) * lh ** i / math.factorial(i) for i in range(11)]; pa = [math.exp(-la) * la ** j / math.factorial(j) for j in range(11)]
+        P = [[ph[i] * pa[j] for j in range(11)] for i in range(11)]; t = sum(map(sum, P))
+        return [[x / t for x in r] for r in P]
+
+    def probs(self, lg, H, A, day=None):
+        L = self.lg.get(lg) or []
+        if len(L) < 50 or len(self.g.get((lg, H), [])) < self.MIN_N or len(self.g.get((lg, A), [])) < self.MIN_N:
+            return None
+        day = day or self.last
+        mh = sum(x[0] for x in L) / len(L); ma = sum(x[1] for x in L) / len(L)
+        out = {}
+        for k, tag in ((self.K_X, "x"), (self.K_T, "t")):
+            aH, dH = self._rate((lg, H), day, mh, ma, k); aA, dA = self._rate((lg, A), day, mh, ma, k)
+            lh, la = mh * aH * dA, ma * aA * dH; P = self._grid(lh, la)
+            if tag == "x":
+                out["x"] = [round(sum(P[i][j] for i in range(11) for j in range(11) if i > j), 4), round(sum(P[i][i] for i in range(11)), 4),
+                            round(sum(P[i][j] for i in range(11) for j in range(11) if i < j), 4)]
+                out["lam"] = [round(lh, 3), round(la, 3)]
+            else:
+                out["o25"] = round(sum(P[i][j] for i in range(11) for j in range(11) if i + j >= 3), 4)
+                out["o15"] = round(sum(P[i][j] for i in range(11) for j in range(11) if i + j >= 2), 4)
+                out["bt"] = round(sum(P[i][j] for i in range(1, 11) for j in range(1, 11)), 4)
+        return out
+
+
 def fit_logit(X, y):
     X = np.column_stack([np.ones(len(X)), np.asarray(X)]); y = np.asarray(y)
     def nll(w):
@@ -183,7 +238,7 @@ def fit_logit(X, y):
 
 def build(rows, train_until, warm=None):
     """Scorre le partite: addestra le funzioni di probabilità sulle partite fino a train_until, poi aggiorna i rating su tutto."""
-    pi, gap, ad = Pi(), Gap(), AttDef()
+    pi, gap, ad, ad2 = Pi(), Gap(), AttDef(), AttDef2()
     xs, ys, Fs, Os, Cf, Cy, Kf, Ky = [], [], [], [], [], [], [], []
     for m in rows:
         ok = warm is None or m["d"] >= warm
@@ -197,8 +252,8 @@ def build(rows, train_until, warm=None):
             if m.get("hk") is not None and m.get("ak") is not None:
                 Kf.append(fk); Ky.append(1 if m["hk"] + m["ak"] >= 5 else 0)
         pi.update(m["h"], m["a"], m["hg"], m["ag"]); gap.update(m)
-        ad.add(m["h"], "home", m["hg"], m["ag"]); ad.add(m["a"], "away", m["ag"], m["hg"])
-    build.attdef = ad
+        ad.add(m["h"], "home", m["hg"], m["ag"]); ad.add(m["a"], "away", m["ag"], m["hg"]); ad2.add(m)
+    build.attdef = ad; build.attdef2 = ad2
     return pi, gap, fit_ordered(xs, ys), fit_logit(Fs, Os), fit_logit(Cf, Cy), fit_logit(Kf, Ky)
 
 
@@ -271,6 +326,12 @@ def make_predictor(today, cache=None):
         v1 = build.attdef.probs(h, a)
         if v1:
             out["v1"] = [round(x, 4) for x in v1]
+        try:
+            v2 = build.attdef2.probs(lg, h, a, dt.datetime.fromisoformat(fx["fixture"]["date"]).date())
+        except Exception:
+            v2 = None
+        if v2:
+            out["v2"] = v2
         return out
 
     byp = {}
