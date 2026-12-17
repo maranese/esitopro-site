@@ -982,3 +982,58 @@ window.PBP_I18N = {
   };
   for (var l in add) for (var k in add[l]) I[l][k] = add[l][k];
 })(window.PBP_I18N);
+
+(function (I) {
+  /* v37: Laboratorio con grafici e confronto */
+  var add = {
+    "it": {
+ "lab_picks_help": "Ogni riquadro è un pick registrato prima dell'inizio. «Il modello dice» è la probabilità secondo il nostro calcolo, «Le quote dicono» quella implicita nella quota: la barra verde è il modello, la linea è le quote. «Vinto» o «Perso» compare a partita conclusa.",
+ "lab_ov_t": "Confronto veloce degli esperimenti",
+ "lab_ov_hint": "Ogni riga è un esperimento: la barra sono i pick azzeccati, la linea è la probabilità che il modello aveva promesso. Tocca una riga per aprirne il dettaglio.",
+ "lab_ov_n": "{n} pick",
+ "lab_st_wait": "🟡 Troppo presto per giudicare",
+ "lab_st_wait_d": "Servono almeno 30 pick conclusi per un primo giudizio, 100 per fidarsi.",
+ "lab_st_wait_s": "Troppo presto",
+ "lab_st_bad": "🔴 Per ora non convince",
+ "lab_st_bad_d": "Azzecca meno di quanto promette, oppure fa peggio del mercato.",
+ "lab_st_bad_s": "Non convince",
+ "lab_st_good": "🟢 Promettente",
+ "lab_st_good_d": "Mantiene le promesse e regge il confronto con il mercato.",
+ "lab_st_good_s": "Promettente",
+ "lab_st_watch": "🟡 Da tenere d'occhio",
+ "lab_st_watch_d": "Dati incoraggianti ma non ancora abbastanza solidi.",
+ "lab_st_watch_s": "Da seguire",
+ "lab_prog": "{n} su 100 pick per un giudizio affidabile",
+ "lab_edge": "{e} punti rispetto alle quote",
+ "lab_bc_n": "{n} partite",
+ "lab_bc_legend": "La linea verticale è la probabilità dichiarata dal modello. Se la barra la supera, è andata meglio del previsto; se resta indietro, il modello era troppo ottimista.",
+ "lab_duel_t": "Chi indovina più spesso il favorito?",
+ "lab_day_note": "Il pulsante del giorno cambia solo l'elenco dei pick qui sotto. Il report e i grafici riguardano tutto il periodo di prova."
+},
+    "en": {
+ "lab_picks_help": "Each card is a pick recorded before the start. “Model says” is the probability from our calculation, “Odds say” the one implied by the odds: the green bar is the model, the line is the odds. “Won” or “Lost” appears when the match ends.",
+ "lab_ov_t": "Quick comparison of experiments",
+ "lab_ov_hint": "Each row is an experiment: the bar is picks hit, the line is the probability the model had promised. Tap a row to open its details.",
+ "lab_ov_n": "{n} picks",
+ "lab_st_wait": "🟡 Too early to judge",
+ "lab_st_wait_d": "At least 30 settled picks are needed for a first judgement, 100 to trust it.",
+ "lab_st_wait_s": "Too early",
+ "lab_st_bad": "🔴 Not convincing so far",
+ "lab_st_bad_d": "It hits less than it promises, or does worse than the market.",
+ "lab_st_bad_s": "Not convincing",
+ "lab_st_good": "🟢 Promising",
+ "lab_st_good_d": "It keeps its promises and holds up against the market.",
+ "lab_st_good_s": "Promising",
+ "lab_st_watch": "🟡 Worth watching",
+ "lab_st_watch_d": "Encouraging data, but not solid enough yet.",
+ "lab_st_watch_s": "Watch",
+ "lab_prog": "{n} of 100 picks for a reliable verdict",
+ "lab_edge": "{e} points vs the odds",
+ "lab_bc_n": "{n} matches",
+ "lab_bc_legend": "The vertical line is the probability stated by the model. If the bar goes past it, things went better than expected; if it falls short, the model was too optimistic.",
+ "lab_duel_t": "Who picks the favourite correctly more often?",
+ "lab_day_note": "The day buttons only change the list of picks below. The report and charts cover the whole trial period."
+}
+  };
+  for (var l in add) for (var k in add[l]) I[l][k] = add[l][k];
+})(window.PBP_I18N);
