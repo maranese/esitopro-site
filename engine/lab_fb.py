@@ -232,8 +232,8 @@ def fb_update(docs, now, get_day, offsets, fd=None):
                     if xp:
                         rec["x"] = xp
                 fbm[fid] = rec; n_new += 1
-            elif not rec.get("rec") and now < kick and "x" in rec and ({"D", "E", "F"} - set(rec["x"])):
-                miss = {"D", "E", "F"} - set(rec["x"])           # solo le prove mancanti: quelle già registrate restano invariate
+            elif not rec.get("rec") and now < kick and "x" in rec and ({"D", "E", "F", "G"} - set(rec["x"])):
+                miss = {"D", "E", "F", "G"} - set(rec["x"])           # solo le prove mancanti: quelle già registrate restano invariate
                 mk = espn_market(fx) if miss & {"E", "F"} else None
                 new = fb_experiments(fx, rec, mk, fd)
                 for k in miss:
