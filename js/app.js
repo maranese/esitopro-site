@@ -475,12 +475,57 @@
   var FB_LBL = { home_win: "1", draw: "X", away_win: "2", "12": "12", "1x": "1X", "x2": "X2", over_15: "O 1.5", under_15: "U 1.5", over_25: "O 2.5", under_25: "U 2.5", btts: "GG", no_btts: "NG", co_o: "Corner O 9.5", co_u: "Corner U 9.5", ca_o: "Cart. O 4.5", ca_u: "Cart. U 4.5" };
   function labPct(v) { return v == null ? "—" : Math.round(v * 100) + "%"; }
   function labSigned(v) { return v == null ? "—" : (v >= 0 ? "+" : "") + Math.round(v * 100) + "%"; }
-  function labBandTable(B, withMkt) {
+  function labBandChart(B, withMkt) {
     if (!B || !B.bands) return "";
     var rng = function (b) { return Math.round(b.lo * 100) + "–" + Math.min(100, Math.round(b.hi * 100)) + "%"; };
-    var row = function (lab, b, cls) { return '<tr class="' + (cls || "") + '"><td>' + lab + '</td><td class="num">' + (b.n || 0) + '</td><td class="num"><b>' + labPct(b.hit) + "</b></td>" + (withMkt ? '<td class="num">' + labPct(b.mkt_hit) + "</td>" : "") + "</tr>"; };
-    var body = B.bands.map(function (b) { return row(rng(b), b); }).join("") + row(T("lab_band_over"), B.over75 || { n: 0 }, "lab-over");
-    return '<table class="ptable lab-band"><thead><tr><th>' + T("lab_band_h") + '</th><th class="num">' + T("lab_band_n") + '</th><th class="num">' + T("lab_band_m") + "</th>" + (withMkt ? '<th class="num">' + T("lab_band_k") + "</th>" : "") + "</tr></thead><tbody>" + body + "</tbody></table>";
+    var row = function (title, b, mid, cls) {
+      if (!b || !b.n) return "";
+      var mk = '<div class="lb-mark" style="left:' + Math.round(mid * 100) + '%"></div>';
+      var line = function (lab, v, c) { return '<div class="lbc-line"><span class="lbc-l">' + lab + '</span><div class="lb-track"><div class="lb-fill ' + c + '" style="width:' + Math.round(v * 100) + '%"></div>' + mk + '</div><b class="lbc-v">' + labPct(v) + "</b></div>"; };
+      return '<div class="lbc ' + (cls || "") + '"><div class="lbc-h"><b>' + title + '</b><span class="muted small">' + T("lab_bc_n", { n: b.n }) + "</span></div>" + line(T("lab_band_m"), b.hit, "model") + (withMkt && b.mkt_hit != null ? line(T("lab_band_k"), b.mkt_hit, "market") : "") + "</div>";
+    };
+    var body = B.bands.map(function (b) { return row(rng(b), b, (b.lo + Math.min(1, b.hi)) / 2); }).join("") + row(T("lab_band_over"), B.over75 || {}, 0.875, "lab-over");
+    return body ? '<div class="lab-bandchart">' + body + '</div><p class="small muted">' + T("lab_bc_legend") + "</p>" : "";
+  }
+  function labBandTable(B, withMkt) { return labBandChart(B, withMkt); }
+  function labDuel(n, m, k) {
+    if (m == null || k == null) return "";
+    var line = function (lab, v, c) { return '<div class="lbc-line"><span class="lbc-l">' + lab + '</span><div class="lb-track"><div class="lb-fill ' + c + '" style="width:' + Math.round(v * 100) + '%"></div></div><b class="lbc-v">' + labPct(v) + "</b></div>"; };
+    return '<div class="lab-duel lbc"><div class="lbc-h"><b>' + T("lab_duel_t") + '</b><span class="muted small">' + T("lab_bc_n", { n: n }) + "</span></div>" + line(T("lab_band_m"), m, "model") + line(T("lab_band_k"), k, "market") + "</div>";
+  }
+  function labEdge(bar) {
+    if (!bar || bar[0] == null || bar[1] == null) return "";
+    var d = Math.round((bar[0] - bar[1]) * 100);
+    return '<div class="lab-edge"><div class="lb-track"><div class="lb-fill model" style="width:' + Math.round(bar[0] * 100) + '%"></div><div class="lb-mark" style="left:' + Math.round(bar[1] * 100) + '%"></div></div><span class="small muted">' + T("lab_edge", { e: (d >= 0 ? "+" : "−") + Math.abs(d) }) + "</span></div>";
+  }
+  function labStatus(S) {
+    if (S.n == null) return null;
+    var gap = (S.hit != null && S.p != null) ? S.hit - S.p : 0;
+    if (S.n < 30) return "wait";
+    if ((S.d != null && S.d < -0.02) || gap < -0.05) return "bad";
+    if (S.n >= 100 && gap >= -0.02 && (S.d == null || S.d >= -0.01)) return "good";
+    return "watch";
+  }
+  function labSummary(id, r) {
+    var a, p, f, S;
+    if (id === "tn") { a = r.all || {}; p = r.picks || {}; S = { n: p.n, hit: p.hit, p: p.avg_p, d: (a.hit != null && a.market_hit != null) ? a.hit - a.market_hit : null }; }
+    else if (id === "tq") { f = r.tq || {}; S = { n: f.n, hit: f.hit, p: f.avg_p, d: null }; }
+    else if (id === "base") { f = r.fb || {}; S = { n: f.n, hit: f.hit, p: f.avg_p, d: null }; }
+    else { f = (r.fbx || {})[id] || {}; S = { n: f.n, hit: f.hit, p: f.avg_p, d: null }; }
+    S.status = labStatus(S);
+    return S;
+  }
+  function labBanner(S) {
+    var k = S.status;
+    return '<div class="lab-status ' + k + '"><div class="ls-top"><b>' + T("lab_st_" + k) + "</b><span>" + T("lab_st_" + k + "_d") + '</span></div><div class="ls-prog"><div class="lb-track"><div class="lb-fill prog" style="width:' + Math.min(100, S.n || 0) + '%"></div></div><span class="small muted">' + T("lab_prog", { n: S.n || 0 }) + "</span></div></div>";
+  }
+  function labOverview(sp, r) {
+    var cur = LAB.exp[sp];
+    return '<div class="lab-ov">' + EXPS[sp].map(function (e) {
+      var S = labSummary(e.id, r), tx = labExpText(e), has = S.n != null && S.n > 0 && S.hit != null;
+      var bar = has ? '<div class="lb-track"><div class="lb-fill model" style="width:' + Math.round(S.hit * 100) + '%"></div>' + (S.p != null ? '<div class="lb-mark" style="left:' + Math.round(S.p * 100) + '%"></div>' : "") + "</div>" : '<div class="lb-track"></div>';
+      return '<button type="button" class="lo-row' + (e.id === cur ? " on" : "") + '" data-exp="' + e.id + '"><span class="lo-name">' + esc(tx.tab) + "</span>" + bar + '<span class="lo-num">' + (has ? "<b>" + labPct(S.hit) + "</b> · " + T("lab_ov_n", { n: S.n }) : "—") + '</span><span class="lo-st ' + (has ? S.status : "none") + '">' + (has ? T("lab_st_" + S.status + "_s") : "—") + "</span></button>";
+    }).join("") + "</div>";
   }
   function labVerdict(id, r) {
     var L = [], pc = labPct;
@@ -488,13 +533,14 @@
     function cmp(n, m, k) { if (m == null || k == null) return; var d = m - k; L.push([d > 0.02 ? "good" : d < -0.02 ? "bad" : "info", T("lab_vd_cmp", { n: n, m: pc(m), k: pc(k) }) + " " + T(d > 0.02 ? "lab_vd_better" : d < -0.02 ? "lab_vd_worse" : "lab_vd_same")]); }
     function cal(h, p) { if (h == null || p == null) return; var g = h - p; L.push([g < -0.05 ? "bad" : g > 0.05 ? "good" : "info", T("lab_vd_cal", { p: pc(p), h: pc(h) }) + " " + T(g < -0.05 ? "lab_vd_opt" : g > 0.05 ? "lab_vd_cau" : "lab_vd_ok")]); }
     function roi(v) { if (v == null) return; L.push([v < 0 ? "bad" : "good", T(v < 0 ? "lab_vd_roi_neg" : "lab_vd_roi_pos", { v: Math.abs(Math.round(v * 100)) })]); }
-    var a, p, f;
-    if (id === "tn") { a = r.all || {}; p = r.picks || {}; size(p.n); cal(p.hit, p.avg_p); roi(p.roi); cmp(a.n, a.hit, a.market_hit); }
+    var a, p, f, duel = "";
+    if (id === "tn") { a = r.all || {}; p = r.picks || {}; size(p.n); cal(p.hit, p.avg_p); roi(p.roi); cmp(a.n, a.hit, a.market_hit); duel = labDuel(a.n, a.hit, a.market_hit); }
     else if (id === "tq") { f = r.tq || {}; size(f.n); cal(f.hit, f.avg_p); roi(f.roi); }
-    else if (id === "base") { f = r.fb || {}; size(f.n); cal(f.hit, f.avg_p); if (f.mkt) cmp(f.mkt.n, f.mkt.model_hit, f.mkt.market_hit); }
+    else if (id === "base") { f = r.fb || {}; size(f.n); cal(f.hit, f.avg_p); if (f.mkt) { cmp(f.mkt.n, f.mkt.model_hit, f.mkt.market_hit); duel = labDuel(f.mkt.n, f.mkt.model_hit, f.mkt.market_hit); } }
     else { f = (r.fbx || {})[id] || {}; size(f.n); cal(f.hit, f.avg_p); if ((f.n_odds || 0) >= 10) roi(f.roi); }
-    if (!L.length) return "";
-    return '<div class="lab-verdict"><h3 class="sub-title">' + T("lab_vd_t") + "</h3><ul>" + L.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + "</li>"; }).join("") + "</ul></div>";
+    var S = labSummary(id, r), BN = (S.n != null && S.status) ? labBanner(S) : "";
+    if (!L.length) return BN + duel;
+    return BN + '<div class="lab-verdict"><h3 class="sub-title">' + T("lab_vd_t") + "</h3><ul>" + L.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + "</li>"; }).join("") + "</ul></div>" + duel;
   }
   function labBadge(res, won, nullCode) {
     return won === true ? '<span class="lab-res win">' + T("r_won") + "</span>" : won === false ? '<span class="lab-res loss">' + T("r_lost") + "</span>" : res === "null" ? '<span class="lab-res">' + T("lab_null_" + (nullCode || "canc")) + "</span>" : res === "nv" ? '<span class="lab-res">' + T("lab_nv") + "</span>" : '<span class="lab-res">' + T("k_pending") + "</span>";
@@ -502,7 +548,7 @@
   function labCard(c) {
     return '<div class="lab-pick"><div class="lab-top"><span class="tour-tag">' + esc(c.tag) + '</span><span class="muted small">' + fmtTime(c.st) + " · " + esc(c.lg) + "</span>" + c.badge + "</div>" +
       '<div class="lab-who"><b>' + esc(c.who) + '</b> <span class="muted">vs ' + esc(c.opp) + "</span></div>" +
-      '<div class="lab-nums">' + c.nums.filter(function (n) { return n[1] != null && n[1] !== ""; }).map(function (n) { return "<span>" + n[0] + " <b>" + n[1] + "</b></span>"; }).join("") + "</div></div>";
+      '<div class="lab-nums">' + c.nums.filter(function (n) { return n[1] != null && n[1] !== ""; }).map(function (n) { return "<span>" + n[0] + " <b>" + n[1] + "</b></span>"; }).join("") + "</div>" + labEdge(c.bar) + "</div>";
   }
   function fbList(doc) { return Object.keys(doc.fb || {}).map(function (k) { return doc.fb[k]; }).sort(function (a, b) { return String(a.st).localeCompare(String(b.st)); }); }
   function fbExp(k) {
@@ -512,7 +558,7 @@
         return fbList(doc).filter(function (x) { return x.x && x.x[k] && x.x[k].pick; }).map(function (x) {
           var e = x.x[k], won = e.res === 0 || e.res === 1 ? e.res === 1 : null;
           return { st: x.st, lg: x.lg, tag: FB_LBL[e.m] || e.m, who: x.a, opp: x.b, badge: labBadge(e.res, won, x.null),
-            nums: [[T("lab_xprob"), Math.round(e.p * 100) + "%"], (k === "B" || k === "F") && e.pm != null ? [T(k === "B" ? "lab_pi" : "lab_v1"), Math.round(e.pm * 100) + "%"] : [""], [T("lab_market"), e.q != null ? Math.round(e.q * 100) + "%" : null], [T("lab_odds"), e.o ? Number(e.o).toFixed(2) : null], [T("lab_score"), x.score || null], k === "D" ? [T(e.m.indexOf("co") === 0 ? "lab_dco" : "lab_dca"), e.val != null ? e.val : null] : [""]] };
+            nums: [[T("lab_xprob"), Math.round(e.p * 100) + "%"], (k === "B" || k === "F") && e.pm != null ? [T(k === "B" ? "lab_pi" : "lab_v1"), Math.round(e.pm * 100) + "%"] : [""], [T("lab_market"), e.q != null ? Math.round(e.q * 100) + "%" : null], [T("lab_odds"), e.o ? Number(e.o).toFixed(2) : null], [T("lab_score"), x.score || null], k === "D" ? [T(e.m.indexOf("co") === 0 ? "lab_dco" : "lab_dca"), e.val != null ? e.val : null] : [""]], bar: (e.q != null && k !== "C" && k !== "D") ? [e.p, e.q] : null };
         });
       },
       report: function (r) {
@@ -546,7 +592,7 @@
           return Object.keys(doc.preds || {}).map(function (k) { return doc.preds[k]; }).filter(function (x) { return x.pick; }).sort(function (a, b) { return String(a.st).localeCompare(String(b.st)); }).map(function (x) {
             var pk = x.pick, won = x.res === 0 || x.res === 1 ? ((pk.side === "a") === (x.res === 1)) : null;
             return { st: x.st, lg: x.lg, tag: (x.tour || "").toUpperCase(), who: pk.side === "a" ? x.a : x.b, opp: pk.side === "a" ? x.b : x.a, badge: labBadge(x.res, won, x.null),
-              nums: [[T("lab_model"), Math.round(pk.p * 100) + "%"], [T("lab_market"), Math.round(pk.q * 100) + "%"], [T("lab_odds"), Number(pk.odds).toFixed(2)]] };
+              nums: [[T("lab_model"), Math.round(pk.p * 100) + "%"], [T("lab_market"), Math.round(pk.q * 100) + "%"], [T("lab_odds"), Number(pk.odds).toFixed(2)]], bar: [pk.p, pk.q] };
           });
         },
         report: function (r) {
@@ -591,6 +637,7 @@
       box.innerHTML = L.length ? '<div class="lab-grid">' + L.map(labCard).join("") + "</div>" : empty(T("lab_none"));
     }).catch(function (e) { fail(box, e); });
     get("/lab/report", 120000).then(function (r) {
+      $("lab-overview-body").innerHTML = labOverview(LAB.sp, r || {});
       if (key !== LAB.exp[LAB.sp]) return;
       var R = cur.report(r || {});
       if (!R.has) { rb.innerHTML = empty(T("lab_xwait")); return; }
