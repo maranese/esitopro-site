@@ -303,7 +303,19 @@
       fb.setAttribute("data-loaded", "1"); bindPicks(fb);
       tn.innerHTML = tp.length ? tp.map(tennisCard).join("") : empty(T("tn_none_picks"));
     }).catch(function (e) { fail(fb, e); });
-    renderHomeMatches();
+    renderHomeMatches(); loadMatchDay(today);
+  }
+  /* partite del giorno: una per campionato, con link alla scheda (nella lingua del visitatore) */
+  var MD_DIR = { it: "/pronostici/", es: "/es/pronosticos/", pt: "/pt/palpites/" };
+  function loadMatchDay(today) {
+    get("/md?date=" + today).then(function (d) {
+      var ms = (d && d.matches) || [], sec = $("match-day"); if (!sec) return; sec.hidden = !ms.length;
+      $("md-list").innerHTML = ms.map(function (m) {
+        var fin = FINAL.indexOf(m.status) >= 0, sc = m.status !== "NS" && m.goals && m.goals.home != null ? m.goals.home + "-" + m.goals.away : fmtTime(m.kickoff);
+        var bar = ["1", "X", "2"].map(function (k, i) { return "<span>" + k + " <b>" + m.p[i] + "%</b></span>"; }).join("");
+        return '<a class="md-card" href="' + (MD_DIR[L] ? MD_DIR[L] + esc(m.slug) : "/en/predictions-today") + '"><span class="md-lg">' + esc(m.league) + '</span><span class="md-t"><b>' + esc(m.home.name) + "</b><b>" + esc(m.away.name) + '</b></span><span class="md-sc' + (fin ? " fin" : "") + '">' + esc(sc) + '</span><span class="md-p">' + bar + "</span></a>";
+      }).join("");
+    }).catch(function () { var s = $("match-day"); if (s) s.hidden = true; });
   }
 
   /* ---------- partite (livescore) ---------- */
