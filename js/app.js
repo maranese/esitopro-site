@@ -51,6 +51,7 @@
     els = document.querySelectorAll("[data-i18n-ph]");
     for (i = 0; i < els.length; i++) els[i].setAttribute("placeholder", T(els[i].getAttribute("data-i18n-ph")));
     $("method-body").innerHTML = T("method_html");
+    [].forEach.call(document.querySelectorAll("[data-mdp]"), function (a) { a.setAttribute("href", MD_PAGE[L]); });
     if ($("tg-priv-l")) $("tg-priv-l").innerHTML = T("tg_priv", { l: '<a href="/privacy.html" target="_blank" rel="noopener">' + esc(T("tg_priv_l")) + "</a>" });
     document.title = "EsitoPro – " + T("hero_claim");
     if (rerender) { loaded = {}; route(true); }
@@ -345,7 +346,7 @@
   }
   /* partite del giorno: una per competizione, con link alla scheda (nella lingua del visitatore) */
   var MD_DIR = { it: "/pronostici/", es: "/es/pronosticos/", pt: "/pt/palpites/" };
-  var MD_TN = { it: "/pronostici-tennis", en: "/en/tennis-predictions", es: "/es/pronosticos-tenis", pt: "/pt/palpites-tenis" };
+  var MD_PAGE = { it: "/pronostici-del-giorno", en: "/en/predictions-of-the-day", es: "/es/pronosticos-del-dia", pt: "/pt/palpites-do-dia" };   // pagina dedicata
   function mdCard(id, url, top, a, b, mid, cls, odds, why) {
     var w = (why && why[L]) || [], det = w.length ? '<details class="md-why"><summary>' + esc(T("md_why")) + "</summary>" + w.map(function (x) { return "<p><b>" + esc(x[0]) + ".</b> " + esc(x[1]) + "</p>"; }).join("") + "</details>" : "";
     return '<div class="md-card" data-md="' + esc(id) + '"><a class="md-link" href="' + url + '"><span class="md-lg">' + esc(top) + '</span><span class="md-t"><b>' + esc(a) + "</b><b>" + esc(b) + '</b></span><span class="md-sc' + cls + '">' + esc(mid) + '</span><span class="md-p">' +
@@ -359,41 +360,40 @@
       var pos = { "md-list": $("md-list").scrollLeft, "md-tn": $("md-tn").scrollLeft };
       $("md-list").innerHTML = ms.map(function (m) {
         var fin = FINAL.indexOf(m.status) >= 0, on = m.status !== "NS" && m.goals && m.goals.home != null;
-        return mdCard(m.id, !m.slug ? "#matches" : MD_DIR[L] ? MD_DIR[L] + esc(m.slug) : "/en/predictions-today", m.league, m.home.name, m.away.name, on ? m.goals.home + "-" + m.goals.away : fmtTime(m.kickoff), on ? (fin ? " fin" : " on") : "", [["1", m.p[0]], ["X", m.p[1]], ["2", m.p[2]]], m.why);
+        return mdCard(m.id, m.slug && MD_DIR[L] ? MD_DIR[L] + esc(m.slug) : MD_PAGE[L] + "#m" + m.id, m.league, m.home.name, m.away.name, on ? m.goals.home + "-" + m.goals.away : fmtTime(m.kickoff), on ? (fin ? " fin" : " on") : "", [["1", m.p[0]], ["X", m.p[1]], ["2", m.p[2]]], m.why);
       }).join("");
       $("md-tn").innerHTML = tn.map(function (x) {
         var mid = x.st === "END" ? T("md_end") : x.st !== "NS" && x.sc ? x.sc : fmtTime(x.start);
-        return mdCard("t" + x.id, MD_TN[L] || MD_TN.it, x.tn + (x.rd ? " · " + x.rd : ""), x.a, x.b, mid, x.st === "LIVE" ? " on" : x.st === "NS" ? "" : " fin", [["1", x.pa], ["2", x.pb]], x.why);
+        return mdCard("t" + x.id, MD_PAGE[L] + "#t" + esc(x.id), x.tn + (x.rd ? " · " + x.rd : ""), x.a, x.b, mid, x.st === "LIVE" ? " on" : x.st === "NS" ? "" : " fin", [["1", x.pa], ["2", x.pb]], x.why);
       }).join("");
       ["md-list", "md-tn"].forEach(function (id) { $(id).scrollLeft = pos[id]; rowCtl(id); });
-      $("md-list").onclick = function (e) { var a = e.target.closest ? e.target.closest('a[href="#matches"]') : null; if (a) { e.preventDefault(); goToMatch(today, a.parentNode.getAttribute("data-md")); } };   // competizioni senza pagina propria: scheda in Partite
       opn.forEach(function (id) { var d = document.querySelector('#match-day [data-md="' + id + '"] .md-why'); if (d) d.open = true; });
     }).catch(function () { var s = $("match-day"); if (s) s.hidden = true; });
   }
 
-  /* righe scorrevoli: avanzano da sole ogni 5 secondi, si fermano al passaggio del mouse, al tocco, con un testo aperto o con il tasto pausa */
-  var ROWS = { "md-list": { hold: 0 }, "md-tn": { hold: 0 } }, calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, mouse = window.matchMedia && window.matchMedia("(hover: hover)").matches;
-  Object.keys(ROWS).forEach(function (id) { ROWS[id].stop = calm; });
+  /* righe delle partite del giorno: si scorrono solo con le frecce, trascinando col mouse o col dito. Mai da sole */
+  var ROWS = ["md-list", "md-tn"], calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function rowMove(id, dir) {
-    var el = $(id), c = el.firstElementChild; if (!c) return; var step = c.offsetWidth + 12, max = el.scrollWidth - el.clientWidth, x = el.scrollLeft;
-    var n = dir > 0 ? (x >= max - 4 ? 0 : Math.min(max, (Math.floor((x + 4) / step) + 1) * step)) : x <= 4 ? max : Math.max(0, (Math.ceil((x - 4) / step) - 1) * step);
-    el.scrollTo({ left: n, behavior: calm ? "auto" : "smooth" });
+    var el = $(id), c = el.firstElementChild; if (!c) return; var step = c.offsetWidth + 12, by = Math.max(1, Math.floor(el.clientWidth / step)) * step;
+    el.scrollTo({ left: el.scrollLeft + dir * by, behavior: calm ? "auto" : "smooth" });
   }
-  function rowCtl(id) {
-    var el = $(id), box = document.querySelector('[data-row="' + id + '"]'); if (!box) return; var b = box.querySelectorAll("button"), s = ROWS[id].stop;
-    box.hidden = el.scrollWidth <= el.clientWidth + 4; b[0].setAttribute("aria-label", T("row_prev")); b[2].setAttribute("aria-label", T("row_next")); b[1].setAttribute("aria-label", T(s ? "row_play" : "row_stop")); b[1].textContent = s ? "▶" : "❚❚";
+  function rowCtl(id) {   // frecce attive solo dove ci sono altre partite, bordo sfumato dalla stessa parte
+    var el = $(id), box = document.querySelector('[data-row="' + id + '"]'); if (!box) return; var b = box.querySelectorAll("button"), max = el.scrollWidth - el.clientWidth, l = el.scrollLeft > 6, r = el.scrollLeft < max - 6;
+    box.hidden = max <= 6; b[0].disabled = !l; b[1].disabled = !r; b[0].setAttribute("aria-label", T("row_prev")); b[1].setAttribute("aria-label", T("row_next"));
+    el.classList.toggle("more-l", max > 6 && l); el.classList.toggle("more-r", max > 6 && r);
   }
   function rowInit() {
-    Object.keys(ROWS).forEach(function (id) {
-      var el = $(id), R = ROWS[id], box = document.querySelector('[data-row="' + id + '"]'), hold = function () { R.hold = Date.now() + 15000; };
-      ["pointerdown", "touchstart", "wheel", "keydown"].forEach(function (ev) { el.addEventListener(ev, hold, { passive: true }); });
-      box.addEventListener("click", function (e) { var b = e.target.closest ? e.target.closest("button") : null; if (!b) return; var d = +b.getAttribute("data-mv"); if (d) { hold(); rowMove(id, d); } else { R.stop = !R.stop; R.hold = 0; rowCtl(id); } });
-      setInterval(function () {
-        if (R.stop || document.hidden || current !== "home" || Date.now() < R.hold || el.hidden || el.scrollWidth <= el.clientWidth + 4 || el.contains(document.activeElement) || (mouse && el.matches(":hover")) || el.querySelector(".md-why[open]")) return;
-        var r = el.getBoundingClientRect(); if (r.bottom < 60 || r.top > window.innerHeight) return; rowMove(id, 1);
-      }, 5000);
+    ROWS.forEach(function (id) {
+      var el = $(id), box = document.querySelector('[data-row="' + id + '"]'), x0 = null, s0 = 0, moved = false;
+      box.addEventListener("click", function (e) { var b = e.target.closest ? e.target.closest("button") : null; if (b) rowMove(id, +b.getAttribute("data-mv")); });
+      el.addEventListener("scroll", function () { rowCtl(id); }, { passive: true });
+      el.addEventListener("dragstart", function (e) { e.preventDefault(); });
+      el.addEventListener("mousedown", function (e) { moved = false; if (e.button === 0 && el.scrollWidth > el.clientWidth + 6) { x0 = e.pageX; s0 = el.scrollLeft; } });
+      window.addEventListener("mousemove", function (e) { if (x0 === null) return; var dx = e.pageX - x0; if (!moved && Math.abs(dx) < 6) return; moved = true; el.classList.add("drag"); el.scrollLeft = s0 - dx; });
+      window.addEventListener("mouseup", function () { if (x0 === null) return; x0 = null; el.classList.remove("drag"); });
+      el.addEventListener("click", function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);   // chi trascina non apre la partita
     });
-    window.addEventListener("resize", function () { Object.keys(ROWS).forEach(rowCtl); });
+    window.addEventListener("resize", function () { ROWS.forEach(rowCtl); });
   }
 
   /* ---------- partite (livescore) ---------- */
