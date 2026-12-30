@@ -721,3 +721,4 @@ body.st-open { overflow: hidden; }
 .md-row.drag { cursor: grabbing; scroll-snap-type: none; user-select: none; } .md-row.drag .md-link { cursor: grabbing; }
 .md-card { scroll-margin-top: 80px; } .md-card:target { border-color: var(--accent); }
 .sec.tg-box + .sec { border-top: 0; }
+.md-row:not([data-loaded]) { min-height: 206px; }
