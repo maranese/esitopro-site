@@ -220,7 +220,8 @@
   function standBtn(lg) { return STAND[lg.id] ? '<button type="button" class="lg-st" data-stand="' + lg.id + '" data-lname="' + esc(leagueLabel(lg)) + '">📊 ' + T("st_btn") + "</button>" : ""; }
   /* ---------- barre delle competizioni: si chiudono e si riaprono, la scelta resta salvata e vale in tutto il sito ---------- */
   var CLOSED = {}; try { CLOSED = JSON.parse(localStorage.getItem("pbp-closed")) || {}; } catch (e) {}
-  function lgKey(lg) { return "f:" + lg.country + " – " + lg.name; }
+  var KP = "";   // l'anteprima in home ha le sue barre, indipendenti da quelle delle altre pagine
+  function lgKey(lg) { return KP + "f:" + lg.country + " – " + lg.name; }
   function isCol(k) { return !!CLOSED[k]; }
   function setCol(k, v) { if (v) CLOSED[k] = 1; else delete CLOSED[k]; try { localStorage.setItem("pbp-closed", JSON.stringify(CLOSED)); } catch (e) {} }
   function lgArrow(k) { return '<button type="button" class="lg-t" aria-expanded="' + !isCol(k) + '" aria-label="' + esc(T("lg_toggle")) + '">▾</button>'; }
@@ -228,7 +229,7 @@
   function cut(a, key, lim) {   // le partite nelle barre chiuse non consumano il limite di quelle mostrate
     var out = [], n = 0; for (var i = 0; i < a.length; i++) { if (!isCol(key(a[i]))) { if (n >= lim) break; n++; } out.push(a[i]); } return out;
   }
-  function tnKey(x) { return "t:" + x.tn; }
+  function tnKey(x) { return KP + "t:" + x.tn; }
   function tnHue(t) { return { atp: 210, wta: 320, challenger: 35, itf: 150 }[t] || 260; }
   function tnHead(x, tour, n) { var k = tnKey(x); return lgOpen(k, tnHue(tour)) + '<span class="tour-tag">' + esc((tour || "tennis").toUpperCase()) + "</span><span>" + esc(x.tn) + '</span><em class="lg-n">' + n + "</em>" + lgArrow(k) + '</div><div class="league-body">'; }
   var REDRAW = { "live-list": function () { renderLive(); if (Object.keys(M.open).some(function (k) { return M.open[k]; })) loadDetails(M.day); }, "pred-list": function () { renderPred(); }, "tn-all": function () { renderTennisAll(); }, "tn-matches": function () { renderTennis(); }, "hm-list": function () { renderHomeMatches(); }, "archive-preds": function () { renderArcPreds(); } };
@@ -353,6 +354,7 @@
       odds.map(function (o) { return "<span>" + o[0] + " <b>" + o[1] + "%</b></span>"; }).join("") + "</span></a>" + det + "</div>";
   }
   function loadMatchDay(today) {   // sempre visibili, anche quando ci sono Top Picks
+    loading($("md-list")); loading($("md-tn"));   // lo spazio è già occupato: la pagina non salta quando arrivano i dati
     get("/md?date=" + today).then(function (d) {
       var ms = (d && d.matches) || [], tn = (d && d.tennis) || [], sec = $("match-day"); if (!sec) return; sec.hidden = !ms.length && !tn.length;
       var opn = [].map.call(document.querySelectorAll("#match-day .md-why[open]"), function (d) { return d.parentNode.getAttribute("data-md"); });   // l'aggiornamento automatico non richiude i testi aperti
@@ -366,7 +368,7 @@
         var mid = x.st === "END" ? T("md_end") : x.st !== "NS" && x.sc ? x.sc : fmtTime(x.start);
         return mdCard("t" + x.id, MD_PAGE[L] + "#t" + esc(x.id), x.tn + (x.rd ? " · " + x.rd : ""), x.a, x.b, mid, x.st === "LIVE" ? " on" : x.st === "NS" ? "" : " fin", [["1", x.pa], ["2", x.pb]], x.why);
       }).join("");
-      ["md-list", "md-tn"].forEach(function (id) { $(id).scrollLeft = pos[id]; rowCtl(id); });
+      ["md-list", "md-tn"].forEach(function (id) { $(id).setAttribute("data-loaded", "1"); $(id).scrollLeft = pos[id]; rowCtl(id); });
       opn.forEach(function (id) { var d = document.querySelector('#match-day [data-md="' + id + '"] .md-why'); if (d) d.open = true; });
     }).catch(function () { var s = $("match-day"); if (s) s.hidden = true; });
   }
@@ -779,10 +781,8 @@
     if (SWS.hm === "fb") {
       get("/day?date=" + today).then(function (d) {
         if (SWS.hm !== "fb") return;
-        var fx = (d.fixtures || []).slice().sort(function (a, b) { var x = prevOrder(stateOf(a)), y = prevOrder(stateOf(b)); if (x !== y) return x - y; return x === 2 ? b.fixture.timestamp - a.fixture.timestamp : a.fixture.timestamp - b.fixture.timestamp; }), ord1 = [];
-        fx = cut(fx, function (f) { return lgKey(f.league); }, 8); fx.forEach(function (f) { if (ord1.indexOf(f.league.id) < 0) ord1.push(f.league.id); });
-        fx = fx.map(function (f, i) { return [ord1.indexOf(f.league.id), i, f]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });   // una sola barra per competizione
-        box.innerHTML = fx.length ? groupByLeague(fx, function (f) { return liveRow(f, false, undefined, "hdet-"); }, countBy(d.fixtures || [])) : empty(T("no_matches"));
+        var fx = (d.fixtures || []).slice().sort(function (a, b) { var x = prevOrder(stateOf(a)), y = prevOrder(stateOf(b)); if (x !== y) return x - y; return x === 2 ? b.fixture.timestamp - a.fixture.timestamp : a.fixture.timestamp - b.fixture.timestamp; }).slice(0, 8);
+        KP = "h:"; box.innerHTML = fx.length ? groupByLeague(fx, function (f) { return liveRow(f, false, undefined, "hdet-"); }, countBy(d.fixtures || [])) : empty(T("no_matches")); KP = "";
         box.setAttribute("data-loaded", "1");
         box.onclick = function (e) { var r = e.target.closest ? e.target.closest(".mrow") : null; if (r) goToMatch(today, r.getAttribute("data-fid")); };
       }).catch(function (e) { fail(box, e); });
@@ -792,14 +792,14 @@
         var all = (r && r.matches) || [], ord = function (x) { var st = tnState(x); return st === "live" ? 0 : st === "ft" || st === "end" || st === "void" ? 2 : 1; };
         var sing = all.filter(function (x) { return !/\//.test(x.p[0].n + x.p[1].n) && x.p[0].n && x.p[1].n; }), main = sing.filter(function (x) { return x.tour === "atp" || x.tour === "wta" || x.tour === "challenger"; });
         var pool = main.length >= 8 ? main : (sing.length ? sing : all);   // anteprima: singolari dei tabelloni principali, poi il resto
-        var fx = pool.slice().sort(function (a, b) { var x = ord(a), y = ord(b); if (x !== y) return x - y; var ra = TOURS.indexOf(a.tour), rb = TOURS.indexOf(b.tour), t = (ra < 0 ? 9 : ra) - (rb < 0 ? 9 : rb); if (t) return t; return x === 2 ? String(b.ts).localeCompare(String(a.ts)) : String(a.ts).localeCompare(String(b.ts)); }); fx = cut(fx, tnKey, 8);
-        var counts = {}, out = "", cur = null; fx.forEach(function (x) { counts[x.tn] = (counts[x.tn] || 0) + 1; });
+        var fx = pool.slice().sort(function (a, b) { var x = ord(a), y = ord(b); if (x !== y) return x - y; var ra = TOURS.indexOf(a.tour), rb = TOURS.indexOf(b.tour), t = (ra < 0 ? 9 : ra) - (rb < 0 ? 9 : rb); if (t) return t; return x === 2 ? String(b.ts).localeCompare(String(a.ts)) : String(a.ts).localeCompare(String(b.ts)); }).slice(0, 8);
+        KP = "h:"; var counts = {}, out = "", cur = null; fx.forEach(function (x) { counts[x.tn] = (counts[x.tn] || 0) + 1; });
         fx.sort(function (a, b) { var ka = tnGroupKey(a), kb = tnGroupKey(b); return ka < kb ? -1 : ka > kb ? 1 : ord(a) - ord(b) || String(a.ts).localeCompare(String(b.ts)); }).forEach(function (x) {
           if (x.tn !== cur) { if (cur !== null) out += "</div></div>"; cur = x.tn; out += tnHead(x, x.tour, counts[x.tn]); }
           out += tnRow(x).replace(/tdet-/g, "htdet-");
         });
         if (cur !== null) out += "</div></div>";
-        box.innerHTML = fx.length ? out : empty(T("tn_no_matches"));
+        KP = ""; box.innerHTML = fx.length ? out : empty(T("tn_no_matches"));
         box.setAttribute("data-loaded", "1");
         box.onclick = function (e) { if (e.target.closest && e.target.closest(".trow")) { TN.day = today; setSw("mt", "tn", true); location.hash = "#matches-tn"; } };
       }).catch(function (e) { fail(box, e); });
