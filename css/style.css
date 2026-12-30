@@ -691,8 +691,13 @@ body.st-open { overflow: hidden; }
 .lab-daynote { margin: -6px 0 12px; }
 /* v50: partite del giorno */
 .md-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.md-card { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); text-decoration: none; }
-.md-card:hover, .md-card:focus-visible { border-color: var(--accent); }
+.md-grid { align-items: start; }
+.md-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.md-card:hover, .md-card:focus-within { border-color: var(--accent); }
+.md-link { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 14px; color: var(--text); text-decoration: none; }
+.md-why { border-top: 1px solid var(--line); padding: 0 14px; font-size: 14px; line-height: 1.5; }
+.md-why summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.md-why p { margin: 0 0 10px; overflow-wrap: anywhere; }
 .md-lg { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .md-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .md-sc { align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; }
