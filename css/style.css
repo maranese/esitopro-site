@@ -50,7 +50,7 @@ button, select, input { font: inherit; color: inherit; }
 .icon-btn:hover { border-color: var(--accent); }
 .nav-toggle { display: none; }
 
-@media (max-width: 920px) {
+@media (max-width: 1000px) {
   .nav-toggle { display: inline-flex; }
   .topbar-actions { margin-left: auto; }
   .nav { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; background: var(--bg2); border-bottom: 1px solid var(--line);
@@ -710,8 +710,14 @@ body.st-open { overflow: hidden; }
 .row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; } .row-head[hidden], .row-ctl[hidden], .hscroll[hidden] { display: none; }
 .row-head .sub-title { margin: 0; }
 .row-ctl { display: flex; gap: 6px; }
-.row-ctl button { width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
-.row-ctl button[data-mv="0"] { font-size: 11px; }
-.row-ctl button:hover { border-color: var(--accent); color: var(--accent); }
-.md-row { align-items: start; grid-auto-columns: min(300px, 86%); }
+.row-ctl button { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+.row-ctl button:disabled { opacity: .35; cursor: default; }
+.row-ctl button:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+.md-row { align-items: start; grid-auto-columns: min(300px, 86%); scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+.md-row.more-l, .md-row.more-r { cursor: grab; }
+.md-row.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+.md-row.more-l { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 56px), transparent); }
+.md-row.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+.md-row.drag { cursor: grabbing; scroll-snap-type: none; user-select: none; } .md-row.drag .md-link { cursor: grabbing; }
+.md-card { scroll-margin-top: 80px; } .md-card:target { border-color: var(--accent); }
 .sec.tg-box + .sec { border-top: 0; }
