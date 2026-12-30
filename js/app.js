@@ -307,17 +307,26 @@
   }
   /* partite del giorno: una per campionato, con link alla scheda (nella lingua del visitatore) */
   var MD_DIR = { it: "/pronostici/", es: "/es/pronosticos/", pt: "/pt/palpites/" };
-  function loadMatchDay(today) {
+  var MD_TN = { it: "/pronostici-tennis", en: "/en/tennis-predictions", es: "/es/pronosticos-tenis", pt: "/pt/palpites-tenis" };
+  function mdCard(id, url, top, a, b, mid, cls, odds, why) {
+    var w = (why && why[L]) || [], det = w.length ? '<details class="md-why"><summary>' + esc(T("md_why")) + "</summary>" + w.map(function (x) { return "<p><b>" + esc(x[0]) + ".</b> " + esc(x[1]) + "</p>"; }).join("") + "</details>" : "";
+    return '<div class="md-card" data-md="' + esc(id) + '"><a class="md-link" href="' + url + '"><span class="md-lg">' + esc(top) + '</span><span class="md-t"><b>' + esc(a) + "</b><b>" + esc(b) + '</b></span><span class="md-sc' + cls + '">' + esc(mid) + '</span><span class="md-p">' +
+      odds.map(function (o) { return "<span>" + o[0] + " <b>" + o[1] + "%</b></span>"; }).join("") + "</span></a>" + det + "</div>";
+  }
+  function loadMatchDay(today) {   // sempre visibili, anche quando ci sono Top Picks
     get("/md?date=" + today).then(function (d) {
-      var ms = (d && d.matches) || [], sec = $("match-day"); if (!sec) return; sec.hidden = !ms.length;
-      var opn = [].map.call(document.querySelectorAll("#md-list .md-why[open]"), function (d) { return d.parentNode.getAttribute("data-md"); });   // l'aggiornamento automatico non richiude i testi aperti
+      var ms = (d && d.matches) || [], tn = (d && d.tennis) || [], sec = $("match-day"); if (!sec) return; sec.hidden = !ms.length && !tn.length;
+      var opn = [].map.call(document.querySelectorAll("#match-day .md-why[open]"), function (d) { return d.parentNode.getAttribute("data-md"); });   // l'aggiornamento automatico non richiude i testi aperti
+      $("md-fb-t").hidden = $("md-list").hidden = !ms.length; $("md-tn-t").hidden = $("md-tn").hidden = !tn.length;
       $("md-list").innerHTML = ms.map(function (m) {
-        var fin = FINAL.indexOf(m.status) >= 0, sc = m.status !== "NS" && m.goals && m.goals.home != null ? m.goals.home + "-" + m.goals.away : fmtTime(m.kickoff);
-        var bar = ["1", "X", "2"].map(function (k, i) { return "<span>" + k + " <b>" + m.p[i] + "%</b></span>"; }).join("");
-        var w = (m.why && m.why[L]) || [], det = w.length ? '<details class="md-why"><summary>' + esc(T("md_why")) + "</summary>" + w.map(function (x) { return "<p><b>" + esc(x[0]) + ".</b> " + esc(x[1]) + "</p>"; }).join("") + "</details>" : "";
-        return '<div class="md-card" data-md="' + m.id + '"><a class="md-link" href="' + (MD_DIR[L] ? MD_DIR[L] + esc(m.slug) : "/en/predictions-today") + '"><span class="md-lg">' + esc(m.league) + '</span><span class="md-t"><b>' + esc(m.home.name) + "</b><b>" + esc(m.away.name) + '</b></span><span class="md-sc' + (fin ? " fin" : "") + '">' + esc(sc) + '</span><span class="md-p">' + bar + "</span></a>" + det + "</div>";
+        var fin = FINAL.indexOf(m.status) >= 0, on = m.status !== "NS" && m.goals && m.goals.home != null;
+        return mdCard(m.id, MD_DIR[L] ? MD_DIR[L] + esc(m.slug) : "/en/predictions-today", m.league, m.home.name, m.away.name, on ? m.goals.home + "-" + m.goals.away : fmtTime(m.kickoff), on ? (fin ? " fin" : " on") : "", [["1", m.p[0]], ["X", m.p[1]], ["2", m.p[2]]], m.why);
       }).join("");
-      opn.forEach(function (id) { var d = document.querySelector('#md-list [data-md="' + id + '"] .md-why'); if (d) d.open = true; });
+      $("md-tn").innerHTML = tn.map(function (x) {
+        var mid = x.st === "END" ? T("md_end") : x.st !== "NS" && x.sc ? x.sc : fmtTime(x.start);
+        return mdCard("t" + x.id, MD_TN[L] || MD_TN.it, x.tn + (x.rd ? " · " + x.rd : ""), x.a, x.b, mid, x.st === "LIVE" ? " on" : x.st === "NS" ? "" : " fin", [["1", x.pa], ["2", x.pb]], x.why);
+      }).join("");
+      opn.forEach(function (id) { var d = document.querySelector('#match-day [data-md="' + id + '"] .md-why'); if (d) d.open = true; });
     }).catch(function () { var s = $("match-day"); if (s) s.hidden = true; });
   }
 

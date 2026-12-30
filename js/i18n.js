@@ -1040,10 +1040,10 @@ window.PBP_I18N = {
 /* partite del giorno (30/12/2026) */
 (function (I) {
   var add = {
-    it: { md_title: "Le partite del giorno", md_why: "Perché l'abbiamo scelta", md_sub: "Scelte per interesse, non per probabilità: non sono Top Picks." },
-    en: { md_title: "Matches of the day", md_why: "Why we chose it", md_sub: "Chosen for interest, not probability: these are not Top Picks." },
-    es: { md_title: "Los partidos del día", md_why: "Por qué lo elegimos", md_sub: "Elegidos por interés, no por probabilidad: no son Top Picks." },
-    pt: { md_title: "Os jogos do dia", md_why: "Por que escolhemos", md_sub: "Escolhidos pelo interesse, não pela probabilidade: não são Top Picks." }
+    it: { md_title: "Le partite del giorno", md_why: "Perché l'abbiamo scelta", md_end: "Finita", md_sub: "Scelte per interesse, non per probabilità: non sono Top Picks." },
+    en: { md_title: "Matches of the day", md_why: "Why we chose it", md_end: "Finished", md_sub: "Chosen for interest, not probability: these are not Top Picks." },
+    es: { md_title: "Los partidos del día", md_why: "Por qué lo elegimos", md_end: "Finalizado", md_sub: "Elegidos por interés, no por probabilidad: no son Top Picks." },
+    pt: { md_title: "Os jogos do dia", md_why: "Por que escolhemos", md_end: "Encerrado", md_sub: "Escolhidos pelo interesse, não pela probabilidade: não são Top Picks." }
   };
   for (var l in add) for (var k in add[l]) I[l][k] = add[l][k];
 })(window.PBP_I18N);
