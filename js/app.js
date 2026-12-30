@@ -310,11 +310,14 @@
   function loadMatchDay(today) {
     get("/md?date=" + today).then(function (d) {
       var ms = (d && d.matches) || [], sec = $("match-day"); if (!sec) return; sec.hidden = !ms.length;
+      var opn = [].map.call(document.querySelectorAll("#md-list .md-why[open]"), function (d) { return d.parentNode.getAttribute("data-md"); });   // l'aggiornamento automatico non richiude i testi aperti
       $("md-list").innerHTML = ms.map(function (m) {
         var fin = FINAL.indexOf(m.status) >= 0, sc = m.status !== "NS" && m.goals && m.goals.home != null ? m.goals.home + "-" + m.goals.away : fmtTime(m.kickoff);
         var bar = ["1", "X", "2"].map(function (k, i) { return "<span>" + k + " <b>" + m.p[i] + "%</b></span>"; }).join("");
-        return '<a class="md-card" href="' + (MD_DIR[L] ? MD_DIR[L] + esc(m.slug) : "/en/predictions-today") + '"><span class="md-lg">' + esc(m.league) + '</span><span class="md-t"><b>' + esc(m.home.name) + "</b><b>" + esc(m.away.name) + '</b></span><span class="md-sc' + (fin ? " fin" : "") + '">' + esc(sc) + '</span><span class="md-p">' + bar + "</span></a>";
+        var w = (m.why && m.why[L]) || [], det = w.length ? '<details class="md-why"><summary>' + esc(T("md_why")) + "</summary>" + w.map(function (x) { return "<p><b>" + esc(x[0]) + ".</b> " + esc(x[1]) + "</p>"; }).join("") + "</details>" : "";
+        return '<div class="md-card" data-md="' + m.id + '"><a class="md-link" href="' + (MD_DIR[L] ? MD_DIR[L] + esc(m.slug) : "/en/predictions-today") + '"><span class="md-lg">' + esc(m.league) + '</span><span class="md-t"><b>' + esc(m.home.name) + "</b><b>" + esc(m.away.name) + '</b></span><span class="md-sc' + (fin ? " fin" : "") + '">' + esc(sc) + '</span><span class="md-p">' + bar + "</span></a>" + det + "</div>";
       }).join("");
+      opn.forEach(function (id) { var d = document.querySelector('#md-list [data-md="' + id + '"] .md-why'); if (d) d.open = true; });
     }).catch(function () { var s = $("match-day"); if (s) s.hidden = true; });
   }
 
